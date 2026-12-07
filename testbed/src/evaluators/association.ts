@@ -55,7 +55,7 @@ export const associationEvaluator: Evaluator<AssociationGroundTruth> = {
 
     const annotatedFigures = new Set(units.map((u) => u.figureId));
     const spurious = pairs.filter(
-      (p) => !p.publishedFigure.ref || !annotatedFigures.has(p.publishedFigure.ref.figureId),
+      (p) => !annotatedFigures.has(p.publishedFigure.ref?.figureId ?? ""),
     );
     const extractedIds = new Set(extracted.flatMap((f) => f.ref?.figureId ?? []));
 
@@ -101,7 +101,7 @@ export const associationEvaluator: Evaluator<AssociationGroundTruth> = {
 
 export function matches(pair: FigurePair, unit: AssociationUnit): boolean {
   const ref = pair.publishedFigure.ref;
-  if (!ref || ref.figureId !== unit.figureId) return false;
+  if (ref?.figureId === undefined || ref.figureId !== unit.figureId) return false;
   return ref.panelId === undefined || ref.panelId === unit.panelId;
 }
 

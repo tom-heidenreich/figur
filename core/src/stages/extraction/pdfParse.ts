@@ -30,10 +30,11 @@ export const pdfParseExtraction = defineVariant({
 
         const figures: Figure[] = result.pages.flatMap((page) => {
           // remove all images from page one for now as they are very likely decorative
-          if (skipFirstPage && page.pageNumber) return [];
+          if (skipFirstPage && page.pageNumber === 1) return [];
           return page.images.map((image) => ({
             name: `${image.name}-p${page.pageNumber}`,
             data: image.data,
+            ref: { page: page.pageNumber }, // no figure number
           }));
         });
 

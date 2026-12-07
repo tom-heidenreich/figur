@@ -1,6 +1,6 @@
 /** Where a published figure is in the paper, as far as the extraction knows it. */
 export type FigureRef = {
-  figureId: string; // figure number as in the paper, e.g. "2" or "S1"
+  figureId?: string; // figure number as in the paper, e.g. "2" or "S1"; undefined if unknown
   panelId?: string; // e.g. "a"; undefined for the whole figure
   page?: number; // 1-based
   caption?: string;
