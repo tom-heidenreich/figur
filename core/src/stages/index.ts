@@ -13,6 +13,8 @@ export type StageContext = {
 
 export type Stage<I, O> = {
   readonly id: `${StageName}/${string}`
+  /** parsed variant params; identifies the configuration together with `id` */
+  readonly params?: Readonly<Record<string, unknown>>;
   run(input: I, ctx: StageContext): Promise<O>;
 };
 

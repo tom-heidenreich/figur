@@ -8,18 +8,17 @@ export type Variant<K extends StageName, S extends Record<string, unknown>> = {
 
 export function defineVariant<
   K extends StageName,
-  S extends z.ZodType<Record<string, unknown>>,
+  S extends z.ZodType<Record<string, unknown>, Record<string, unknown>>,
 >(def: {
   id: `${K}/${string}`;
   params: S;
   create(params: z.output<S>): Stages[K]["run"];
-}): Variant<K, z.output<S>> {
+}): Variant<K, z.input<S>> {
   return {
     id: def.id,
-    create: (params) =>
-      ({
-        id: def.id,
-        run: def.create(def.params.parse(params ?? {})),
-      }) as Stages[K],
+    create: (params) => {
+      const parsed = def.params.parse(params ?? {});
+      return { id: def.id, params: parsed, run: def.create(parsed) } as Stages[K];
+    },
   };
 }

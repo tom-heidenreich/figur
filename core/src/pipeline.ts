@@ -36,6 +36,48 @@ export async function runStage<I, K extends StageName>(
   }
 }
 
+/** Input and stage outputs so far; `s1`..`s4` are the outputs of the stages in pipeline order. */
+export type PipelineState = {
+  input: RawInput;
+  s1?: StageOutputs["extraction"];
+  s2?: StageOutputs["execution"];
+  s3?: StageOutputs["association"];
+  s4?: StageOutputs["comparison"];
+};
+
+const ORDER = [
+  ["extraction", "s1"],
+  ["execution", "s2"],
+  ["association", "s3"],
+  ["comparison", "s4"],
+] as const satisfies readonly (readonly [StageName, keyof PipelineState])[];
+
+/**
+ * Runs the given stages in pipeline order. Outputs of stages that aren't given
+ * must already be in `state` (e.g. from a dataset); a stage fails if its input is
+ * missing.
+ */
+export async function runStages(
+  stages: Partial<Stages>,
+  state: PipelineState,
+  ctx: StageContext,
+): Promise<PipelineResult<PipelineState>> {
+  const trace: Trace = {};
+  for (const [name, slot] of ORDER) {
+    const stage = stages[name];
+    if (!stage) continue;
+    const res = await runStage(
+      stage as Stage<PipelineState, StageOutputs[typeof name]>,
+      state,
+      ctx,
+      trace,
+    );
+    if (!res.ok) return res;
+    state = { ...state, [slot]: res.output };
+  }
+  return { ok: true, output: state, trace };
+}
+
 export async function runPipeline(
   input: RawInput,
   st: Stages,
