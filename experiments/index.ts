@@ -26,4 +26,8 @@ const results = await runExperiment(exp, {
   concurrency: Number(values.concurrency),
   caseTimeoutMs: values.timeout ? Number(values.timeout) * 1000 : undefined,
 });
-console.table(summarize(results));
+console.table(summarize(exp, results));
+if (exp.evaluator)
+  console.table(
+    Object.entries(results).map(([variant, r]) => ({ variant, ...r.totals })),
+  );

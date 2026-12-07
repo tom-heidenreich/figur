@@ -1,4 +1,4 @@
-import type { AssociationInput } from "#core/stages/association";
+import type { PipelineState } from "#core/pipeline";
 import type { Figure } from "#core/domain/figure";
 import type { Dataset } from "#testbed/dataset";
 import path from "node:path";
@@ -89,7 +89,7 @@ export function associationRunnableDataset({
 }: {
   /** path of `association_v1` */
   root: string;
-}): Dataset<AssociationInput, AssociationGroundTruth> {
+}): Dataset<PipelineState, AssociationGroundTruth> {
   return {
     name: "association",
     version: "v1",
@@ -138,8 +138,7 @@ export function associationRunnableDataset({
               artifact: { path: path.join(root, entry.artifactPath) },
               outputDir: "",
             },
-            // TODO: the dataset has no extracted figures (extraction is processing)
-            s1: { extractedFigures: [] },
+            // no s1: extraction is processing, it has to run as a stage
             s2: { generatedFigures },
           },
           groundTruth: { units: toUnits(annotations.get(id)), outputs },

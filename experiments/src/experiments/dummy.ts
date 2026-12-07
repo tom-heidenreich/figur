@@ -6,10 +6,10 @@ export const dummyExperiment = defineExperiment({
   name: "dummy",
   dataset: dummyDataset({ size: 9 }),
   split: "dev",
-  base: dummyExtraction.create({ figures: 10 }),
+  base: { extraction: dummyExtraction.create({ figures: 10 }) },
   variants: {
     baseline: {},
-    "more figures": dummyExtraction.create({ figures: 20 }),
-    "even more figures": dummyExtraction.create({ figures: 40 }),
+    "more figures": { extraction: dummyExtraction.create({ figures: 20 }) },
+    "even more figures": { extraction: dummyExtraction.create({ figures: 40 }) },
   },
 });

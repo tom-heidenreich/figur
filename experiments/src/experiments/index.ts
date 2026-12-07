@@ -3,7 +3,7 @@ import { dummyExperiment } from "#experiments/experiments/dummy";
 import { associationExperiment } from "#experiments/experiments/association";
 
 // heterogeneous dataset types, so the list is typed loosely
-export const experiments: readonly Experiment<any, any>[] = [
+export const experiments: readonly Experiment<any>[] = [
   dummyExperiment,
   associationExperiment,
 ];

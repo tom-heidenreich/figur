@@ -1,41 +1,38 @@
 import { join } from "node:path";
-import {
-  type Stage,
-  type StageName,
-  type StageOutputs,
-  type Stages,
-} from "@figur/core";
+import { type PipelineState, type Stages } from "@figur/core";
 import {
   runConfig,
   type Dataset,
+  type Evaluator,
   type RunOptions,
   type RunResult,
   type Split,
 } from "@figur/testbed";
 
-export type Experiment<V, G> = {
+export type Experiment<G> = {
   name: string;
-  dataset: Dataset<V, G>;
+  dataset: Dataset<PipelineState, G>;
   split: Split;
-  variants: Record<string, Stage<V, StageOutputs[StageName]>>;
+  /** stages per variant, run in pipeline order; the others come from the dataset */
+  variants: Record<string, Partial<Stages>>;
+  evaluator?: Evaluator<G>;
 };
 
-export function defineExperiment<V, G>(def: {
+export function defineExperiment<G>(def: {
   name: string;
-  dataset: Dataset<V, G>;
+  dataset: Dataset<PipelineState, G>;
   split: Split;
-  base: Stage<V, StageOutputs[StageName]>;
-  variants: Record<string, Partial<Stage<V, StageOutputs[StageName]>>>;
-}): Experiment<V, G> {
+  base: Partial<Stages>;
+  /** each variant overrides stages of `base` */
+  variants: Record<string, Partial<Stages>>;
+  evaluator?: Evaluator<G>;
+}): Experiment<G> {
   return {
     ...def,
     variants: Object.fromEntries(
       Object.entries(def.variants).map(([key, variantOverride]) => [
         key,
-        {
-          ...def.base,
-          ...variantOverride,
-        },
+        { ...def.base, ...variantOverride },
       ]),
     ),
   };
@@ -43,25 +40,32 @@ export function defineExperiment<V, G>(def: {
 
 type ExperimentOptions = { runsDir: string } & Omit<RunOptions, "outDir">;
 
-export async function runExperiment<V, G, O>(
-  exp: Experiment<V, G>,
+export async function runExperiment<G>(
+  exp: Experiment<G>,
   { runsDir, ...runOptions }: ExperimentOptions,
 ): Promise<Record<string, RunResult>> {
   const results: Record<string, RunResult> = {};
-  for (const [label, stage] of Object.entries(exp.variants)) {
+  for (const [label, stages] of Object.entries(exp.variants)) {
     // TODO: concurrency
     results[label] = await runConfig(
-      { dataset: exp.dataset, split: exp.split, stage },
+      {
+        dataset: exp.dataset,
+        split: exp.split,
+        stages,
+        evaluator: exp.evaluator,
+      },
       { ...runOptions, outDir: join(runsDir, exp.name, label) },
     );
   }
   return results;
 }
 
-export function summarize(results: Record<string, RunResult>) {
-  return Object.entries(results).map(([label, { cases }]) => ({
+export function summarize<G>(
+  exp: Experiment<G>,
+  results: Record<string, RunResult>,
+) {
+  return Object.entries(results).map(([label, { cases, totals }]) => ({
     variant: label,
-    // run: manifest.hash,
     cases: cases.length,
     ok: cases.filter((c) => c.status === "ok").length,
     failed: cases.filter((c) => c.status === "failed").length,
@@ -69,5 +73,11 @@ export function summarize(results: Record<string, RunResult>) {
     meanMs: +(
       cases.reduce((sum, c) => sum + c.durationMs, 0) / (cases.length || 1)
     ).toFixed(2),
+    ...Object.fromEntries(
+      Object.entries(exp.evaluator?.summarize(totals) ?? {}).map(([k, v]) => [
+        k,
+        v === null ? null : +v.toFixed(3),
+      ]),
+    ),
   }));
 }
