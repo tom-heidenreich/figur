@@ -24,3 +24,10 @@ Evaluation (`testbed/src/evaluators/association.ts`) per annotation unit (single
 `tp` the expected output was predicted, `wrong` only other outputs, `fn` nothing predicted for an associated unit, `fp`/`tn` something/nothing predicted for a `not_generated` or `no_code_artifact` unit, `unknown` and `partial` units are excluded.
 A prediction for a whole figure counts for each of its panels.
 precision = tp / (tp + wrong + fp), recall = tp / (tp + wrong + fn), accuracy = (tp + tn) / scored units, extractionRecall = annotated figures found by the extraction / annotated figures.
+
+## extraction
+
+Extraction alone (PDFFigures 2.0, pdf-parse) on the dev split, against the figures listed in the annotation (every figure of the paper with number and page).
+Evaluation (`testbed/src/evaluators/extraction.ts`): by figure number, recall = found / annotated figures, precision = found / extracted figures with a number, pageAccuracy = found on the annotated page / found;
+by page (also for pdf-parse, which outputs no figure numbers), pageRecall and pagePrecision with min(#annotated, #extracted) matches per page.
+Crops aren't evaluated: the annotation has no bounding boxes.

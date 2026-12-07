@@ -77,7 +77,16 @@ export type AssociationUnit = {
   slice?: z.infer<typeof SliceSchema>;
 };
 
+/** A figure of the paper as annotated; the annotation lists every figure. */
+export type AnnotatedFigure = {
+  figureId: string;
+  page: number; // 1-based
+  panelIds?: string[];
+};
+
 export type AssociationGroundTruth = {
+  /** undefined if the project isn't annotated yet */
+  figures?: AnnotatedFigure[];
   /** undefined if the project isn't annotated yet */
   units?: AssociationUnit[];
   /** generated figure name (as in `s2.generatedFigures`) -> its output */
@@ -141,11 +150,23 @@ export function associationRunnableDataset({
             // no s1: extraction is processing, it has to run as a stage
             s2: { generatedFigures },
           },
-          groundTruth: { units: toUnits(annotations.get(id)), outputs },
+          groundTruth: {
+            figures: toFigures(annotations.get(id)),
+            units: toUnits(annotations.get(id)),
+            outputs,
+          },
         };
       }
     },
   };
+}
+
+function toFigures(a: Annotation | undefined): AnnotatedFigure[] | undefined {
+  return a?.figures?.map((f) => ({
+    figureId: f.id,
+    page: f.page,
+    panelIds: f.panels && f.panels.length > 0 ? f.panels.map((p) => p.id) : undefined,
+  }));
 }
 
 function toUnits(a: Annotation | undefined): AssociationUnit[] | undefined {
