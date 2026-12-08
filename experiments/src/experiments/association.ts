@@ -1,4 +1,5 @@
 import { inOrderAssociation } from "#core/stages/association/inOrder";
+import { ggplot2LabelAssociation } from "#core/stages/association/ggplot2Label";
 import { pdffigures2Extraction } from "#core/stages/extraction/pdffigures2";
 import {
   associationEvaluator,
@@ -7,8 +8,6 @@ import {
 import { defineExperiment } from "#experiments/experiment";
 import { associationV1Root } from "#experiments/datasets";
 
-// Extraction runs as a stage because the association builds on the extracted
-// figures; the execution output (s2) comes from the dataset.
 export const associationExperiment = defineExperiment({
   name: "association",
   dataset: associationRunnableDataset({ root: associationV1Root }),
@@ -19,6 +18,7 @@ export const associationExperiment = defineExperiment({
   },
   variants: {
     baseline: {},
+    ggplot2Label: { association: ggplot2LabelAssociation.create({}) },
   },
   evaluator: associationEvaluator,
 });

@@ -10,7 +10,8 @@ import type { Figure } from "#core/domain/figure";
  * Needs the jar built by `tools/pdffigures2/build.sh` (or PDFFIGURES2_JAR) and Java 17+.
  *
  * Figures are returned in reading order (page, then top to bottom) and carry the
- * figure number from the caption as `ref.figureId`.
+ * figure number from the caption as `ref.figureId` and the words PDFFigures found
+ * inside the figure region as `text`.
  */
 export const pdffigures2Extraction = defineVariant({
   id: "extraction/pdffigures2",
@@ -75,6 +76,7 @@ export const pdffigures2Extraction = defineVariant({
             name: `${f.figType}${f.name}`,
             data: await Bun.file(f.renderURL).bytes(),
             ref: { figureId: f.name, page: f.page + 1, caption: f.caption },
+            text: f.imageText,
           });
         }
         return { extractedFigures: figures };
@@ -91,6 +93,7 @@ const FigureDataSchema = z.array(
     figType: z.enum(["Figure", "Table"]),
     page: z.number().int(), // 0-based
     caption: z.string(),
+    imageText: z.array(z.string()).default([]),
     regionBoundary: z.object({ x1: z.number(), y1: z.number() }),
     renderURL: z.string().optional(),
   }),
